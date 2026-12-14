@@ -1,0 +1,34 @@
+/target/
+/.idea/
+*.iml
+*.log
+
+/data/*
+
+# H2 local database files (including databases outside data/)
+*.mv.db
+*.trace.db
+*.lock.db
+*.temp.db
+
+/logs/
+
+# Generated scan reports and local machine configuration
+/reports/
+.env
+.env.*
+!.env.example
+/settings.properties
+/schedules.properties
+/mail.properties
+/sites.csv
+*.hprof
+.DS_Store
+Thumbs.db
+/AGENTS.md
+
+# Independently pinned local browser runtime
+/browser/
+
+# Local verification scripts and evidence
+/work/

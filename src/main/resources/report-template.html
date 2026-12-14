@@ -1,0 +1,1020 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>巡链 · 网站链接巡检报告</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+        font-size: 14px;
+        color: #222;
+        background: #f4f6f9;
+      }
+      header {
+        background: #2d3e50;
+        color: #fff;
+        padding: 18px 28px;
+      }
+      header h1 {
+        margin: 0 0 6px;
+        font-size: 22px;
+      }
+      header .meta {
+        opacity: 0.85;
+        font-size: 13px;
+      }
+      header .meta span {
+        margin-right: 22px;
+      }
+      header a {
+        color: #9fd3ff;
+      }
+      main {
+        padding: 20px 28px 40px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      .card {
+        background: #fff;
+        border-radius: 8px;
+        padding: 18px 22px;
+        min-width: 0;
+        border: 1px solid #e4e7ec;
+      }
+      .card .num {
+        font-size: 34px;
+        font-weight: bold;
+      }
+      .card .lbl {
+        color: #777;
+        font-size: 13px;
+      }
+      .card-title { font-size:15px; font-weight:600; margin-bottom:14px; }
+      .card-body { display:flex; align-items:center; gap:24px; }
+      .card-value { min-width:70px; }
+      .card-stats { border-left:1px solid #e9edf3; padding-left:20px; color:#667085; line-height:1.9; font-size:13px; }
+      .card.broken .num {
+        color: #3468eb;
+      }
+      .card.warn .num {
+        color: #e37400;
+      }
+      .sites-box,
+      .reasons {
+        background: #fff;
+        border-radius: 8px;
+        padding: 12px 20px;
+        margin-bottom: 18px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+      .sites-box h3 {
+        margin: 0 0 10px;
+        font-size: 15px;
+      }
+      .reasons h2 { margin: 4px 0 6px; font-size: 17px; }
+      .reasons-note { color: #64748b; margin: 0 0 14px; font-size: 13px; line-height: 1.7; }
+      .reason-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 90px;
+        gap: 12px; align-items: start; padding: 13px 0; border-top: 1px solid #e8edf3; }
+      .reason-title { font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
+      .reason-row details { margin-top: 5px; color: #64748b; font-size: 13px; line-height: 1.8; }
+      .reason-row summary { cursor: pointer; width: fit-content; }
+      .reason-full { margin: 7px 0 0; padding: 10px 12px; background: #f6f8fb;
+        border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .reason-count { text-align: right; font-variant-numeric: tabular-nums;
+        font-weight: 700; font-size: 19px; line-height: 1.6; color: #253d57; }
+      .reason-count small { font-size: 12px; font-weight: 400; color: #64748b; margin-left: 4px; }
+      .chip { border: 1px solid #cbd9eb; border-radius: 6px; padding: 6px 10px;
+        background: #f3f7fd; color: #285aaa; cursor: pointer; font: inherit; font-size: 13px; }
+      .chip:hover, .chip.active { background: #2d6cdf; border-color: #2d6cdf; color: #fff; }
+      .chip:focus-visible { outline: 2px solid #245db9; outline-offset: 3px; }
+      @media (max-width: 600px) {
+        main { padding: 16px 12px; }
+        header { padding: 18px 16px; }
+        .reasons { padding: 14px; }
+        .reason-row { grid-template-columns: minmax(0, 1fr) 65px; gap: 8px; }
+        .reason-row > .chip { grid-column: 1 / -1; justify-self: start; }
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+      }
+      .detection-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:0; }
+      .detection-tab { font:inherit; padding:10px 20px; border:1px solid #d5dce5;
+        border-radius:7px 7px 0 0; background:#e6ebf1; color:#334155; cursor:pointer; }
+      .detection-tab[aria-selected="true"] { background:#fff; color:#225eac; border-bottom-color:#fff; }
+      #linkViews { padding:12px 0; }
+      #linkView { padding:6px; font:inherit; }
+      .sensitive-scroll { overflow-x:auto; }
+      .sensitive-scroll table { min-width:760px; }
+      @media (max-width:600px) { .cards { grid-template-columns:1fr; } }
+      .tab {
+        padding: 9px 20px;
+        background: #dde3ea;
+        border-radius: 8px 8px 0 0;
+        cursor: pointer;
+      }
+      .tab.active {
+        background: #fff;
+        font-weight: bold;
+      }
+      .panel {
+        background: #fff;
+        border-radius: 0 8px 8px 8px;
+        padding: 14px 18px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .toolbar input[type="text"] {
+        width: 340px;
+        padding: 6px 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+      }
+      .toolbar select {
+        padding: 5px 8px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+      }
+      .toolbar .count {
+        color: #666;
+        margin-left: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      th,
+      td {
+        padding: 7px 8px;
+        border-bottom: 1px solid #eee;
+        text-align: left;
+        vertical-align: top;
+        word-break: break-all;
+      }
+      th {
+        background: #f7f9fb;
+        position: sticky;
+        top: 0;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+      }
+      th:hover {
+        background: #eef2f7;
+      }
+      tr.row:hover,
+      tr.site-row:hover {
+        background: #f6f9ff;
+      }
+      tr.row,
+      tr.site-row {
+        cursor: pointer;
+      }
+      tr.site-row.active {
+        background: #e8f0fe;
+        font-weight: bold;
+      }
+      .lv {
+        display: inline-block;
+        padding: 1px 8px;
+        border-radius: 10px;
+        color: #fff;
+        font-size: 12px;
+      }
+      .lv.失效 {
+        background: #d93025;
+      }
+      .lv.警告 {
+        background: #e37400;
+      }
+      .lv.正常 {
+        background: #17824b;
+      }
+      .lv.已排除,
+      .lv.待检查 {
+        background: #667085;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 240px;
+        overflow: auto;
+      }
+      .tp {
+        font-size: 12px;
+        color: #555;
+      }
+      .src {
+        background: #fafbfc;
+      }
+      .src ol {
+        margin: 4px 0 4px 18px;
+        padding: 0;
+      }
+      .src li {
+        margin: 2px 0;
+      }
+      .muted {
+        color: #888;
+        font-size: 12px;
+      }
+      a {
+        color: #1a5fd0;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      .pager {
+        margin-top: 12px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .pager button {
+        padding: 4px 12px;
+      }
+      .empty {
+        padding: 40px;
+        text-align: center;
+        color: #888;
+      }
+      body { color:#23394a; background:#f1f5f5; line-height:1.55; }
+      header { background:linear-gradient(115deg,#102f42,#18545a); padding:30px max(20px,calc((100% - 1400px)/2)); }
+      header h1 { font-size:clamp(23px,3vw,34px); letter-spacing:.03em; }
+      header .meta { line-height:1.9; overflow-wrap:anywhere; }
+      header nav { display:flex; gap:18px; margin-top:16px; }
+      header nav a { color:#d0f4ed; text-underline-offset:4px; }
+      main { max-width:1456px; margin:auto; }
+      .card,.sites-box,.reasons,.panel { border:1px solid #d6e2e2; border-radius:12px; box-shadow:0 3px 14px #193b4509; }
+      .card { border-top:3px solid #28776f; }
+      .card.warn { border-top-color:#b86c21; }
+      .card .num { font-variant-numeric:tabular-nums; }
+      .detection-tabs { gap:8px; margin-bottom:12px; }
+      .detection-tab { border-radius:20px; background:white; padding:8px 18px; }
+      .detection-tab[aria-selected="true"] { color:white; background:#175953; border-color:#175953; }
+      .toolbar { padding:12px; background:#f2f7f6; border-radius:8px; }
+      .toolbar input[type="text"] { flex:1 1 280px; min-width:0; }
+      .toolbar input[type="text"],.toolbar select,#linkView { min-height:36px; border:1px solid #bccdce; border-radius:6px; background:white; }
+      #view,.sites-box { overflow-x:auto; }
+      #view table,.sites-box table { min-width:850px; }
+      td { padding:10px 8px; line-height:1.6; }
+      tbody tr:nth-child(even) { background:#f7faf9; }
+      #results { margin:26px 0 12px; font-size:21px; }
+      :focus-visible { outline:3px solid #287a83; outline-offset:2px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>巡链 · 网站链接巡检报告</h1>
+      <div class="meta" id="meta"></div>
+      <nav aria-label="报告目录"><a href="#cards">检测概览</a><a href="#settings">检测配置</a><a href="#results">检测明细</a></nav>
+    </header>
+    <main>
+      <div class="cards" id="cards"></div>
+      <div class="sites-box" id="sitesBox" style="display: none"></div>
+      <div class="reasons" id="reasons"></div>
+      <details class="reasons" id="settings">
+        <summary>检测配置与统计口径</summary>
+        <div id="scanSettings"></div>
+      </details>
+
+      <h2 id="results">检测明细</h2>
+      <div class="detection-tabs" role="tablist" aria-label="检测类型">
+        <button class="detection-tab" data-category="links" aria-selected="true" role="tab">链接检测</button>
+        <button class="detection-tab" data-category="sensitive" aria-selected="false" role="tab">敏感信息</button>
+        <button class="detection-tab" data-category="text" aria-selected="false" role="tab">错敏词</button>
+      </div>
+      <div class="panel">
+        <div id="linkViews"><label>链接视图 <select id="linkView">
+          <option value="links">问题链接</option>
+          <option value="all" id="allTab">全部链接</option>
+          <option value="pages">按来源页面</option>
+        </select></label></div>
+        <div class="toolbar">
+          <input
+            type="text"
+            id="q" aria-label="搜索当前检测明细"
+            placeholder="搜索链接 / 来源页面 / 原因..."
+          />
+          <select aria-label="所属站点" id="fSite">
+            <option value="">全部站点</option>
+          </select>
+          <select aria-label="检测级别" id="fLevel">
+            <option value="">全部级别</option>
+            <option>失效</option>
+            <option>警告</option>
+            <option>正常</option>
+            <option>已排除</option>
+            <option>待检查</option>
+          </select>
+          <select aria-label="链接范围" id="fType">
+            <option value="">站内+站外</option>
+            <option>站内</option>
+            <option>站外</option>
+          </select>
+          <button class="chip" id="clearFilters" type="button">清除筛选</button>
+          <span class="count" id="count" aria-live="polite"></span>
+        </div>
+        <div id="view"></div>
+        <div class="pager" id="pager"></div>
+      </div>
+    </main>
+
+    <script>
+      var DATA = /*__DATA__*/ null;
+      var PAGE_SIZE = 200;
+      DATA.issues = (DATA.issues || []).map(function (issue) {
+        return typeof issue === "number" ? DATA.records[issue] : issue;
+      });
+      var state = {
+        category: "links",
+        tab: "links",
+        q: "",
+        site: "",
+        level: "",
+        type: "",
+        reason: "",
+        page: 0,
+        sort: null,
+        asc: true,
+        open: {},
+      };
+
+      function esc(s) {
+        return s == null
+          ? ""
+          : String(s).replace(/[&<>"']/g, function (c) {
+              return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;",
+              }[c];
+            });
+      }
+      function link(u) {
+        return (
+          '<a href="' +
+          esc(u) +
+          '" target="_blank" rel="noopener">' +
+          esc(u) +
+          "</a>"
+        );
+      }
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function renderHeader() {
+        var s = DATA.summary;
+        var startHtml = /^https?:\/\//i.test(s.startUrl)
+          ? link(s.startUrl)
+          : esc(s.startUrl);
+        $("meta").innerHTML =
+          "<span>检测目标：" +
+          startHtml +
+          "</span>" +
+          "<span>开始时间：" +
+          esc(s.startTime) +
+          "</span>" +
+          "<span>总用时：" +
+          esc(s.duration) +
+          "</span>" +
+          "<span>状态：" +
+          esc(s.state) +
+          "</span>" +
+          "<span>报告生成：" +
+          esc(s.reportTime) +
+          "</span>";
+        var records = DATA.records || DATA.issues || [];
+        var sensitive = records.reduce(function(n, i) { return n + (i.contentFindings || []).length; }, 0);
+        var affected = records.filter(function(i) { return (i.contentFindings || []).length > 0; }).length;
+        var checkedContent = records.filter(function(i) { return i.contentChecked; }).length;
+        var cards = [
+          ["broken", records.filter(function(i) { return i.l === "失效" || i.l === "警告"; }).length,
+            "链接检测", "异常链接", "共发现 " + s.discovered + " · 已检查 " + s.checked + "<br>失效 " + s.broken + " · 访问警告 " + s.warn],
+          ["warn", sensitive, "敏感信息", "疑似命中", "涉及 " + affected + " 个地址 · 已检测 " + checkedContent
+            + "<br>未启用 " + records.filter(function(i) { return i.contentEnabled === false; }).length
+            + " · 未检测 " + records.filter(function(i) { return !i.contentChecked && i.contentEnabled !== false; }).length
+            + " · 不完整 " + records.filter(function(i) { return i.contentPartial; }).length],
+        ];
+        $("cards").innerHTML = cards
+          .map(function (c) {
+            return '<div class="card ' + c[0] + '"><div class="card-title">' + c[2]
+              + '</div><div class="card-body"><div class="card-value"><div class="num">' + c[1]
+              + '</div><div class="lbl">' + c[3] + '</div></div><div class="card-stats">' + c[4] + '</div></div></div>';
+          })
+          .join("");
+
+        var sites = DATA.sites || [];
+        if (sites.length > 0) {
+          $("fSite").innerHTML =
+            '<option value="">全部站点 (' +
+            sites.length +
+            ")</option>" +
+            sites
+              .map(function (st) {
+                return (
+                  '<option value="' +
+                  esc(st.site) +
+                  '">' +
+                  esc(st.site) +
+                  " (失效:" +
+                  st.broken +
+                  ")</option>"
+                );
+              })
+              .join("");
+        }
+        if (sites.length > 1) {
+          $("sitesBox").style.display = "block";
+          renderSitesTable();
+        }
+        $("allTab").style.display = DATA.inventoryComplete ? "" : "none";
+        $("scanSettings").innerHTML =
+          "<p>普通链接按规范化 URL 去重；浏览器 XHR/fetch 按类型、方法、URL 和观测结果分别去重，成功与失败证据分别保留。发现数量包含已排除项；已检查包含已采集的接口结果，不包含排除项。接口结果来自实际浏览器请求，不会重放 POST 等请求。资源来源可以是 HTML、CSS 或触发接口的页面。来源列表最多保留 500 项。</p>" +
+          sites
+            .map(function (st) {
+              return (
+                "<h4>" +
+                esc(st.site) +
+                " · 已排除 " +
+                (st.excluded || 0) +
+                "</h4>" +
+                (st.recheckTargets ? "<p><b>整改复查：</b>来源历史 " + esc(st.recheckSourceId || "")
+                  + "；目标 " + st.recheckTargets + "，已恢复 " + st.recheckRecovered
+                  + "，仍需关注 " + st.recheckRemaining + "，未完成/未复现 " + st.recheckUnverified + "。</p>" : "") +
+                "<p>动态渲染请求 " +
+                (st.renderRequested || 0) +
+                " 页；未完成 " +
+                Object.keys(st.renderFailures || {}).length +
+                " 页。</p>" +
+                Object.keys(st.renderFailures || {})
+                  .map(function (url) {
+                    return (
+                      "<p><b>动态扫描未完成：</b>" +
+                      esc(url) +
+                      "<br>" +
+                      esc(st.renderFailures[url]) +
+                      "</p>"
+                    );
+                  })
+                  .join("") +
+                "<details><summary>逐页渲染记录</summary>" +
+                Object.keys(st.renderResults || {})
+                  .map(function (url) {
+                    return (
+                      "<p>" +
+                      esc(url) +
+                      "<br>" +
+                      esc(st.renderResults[url]) +
+                      "</p>"
+                    );
+                  })
+                  .join("") +
+                "</details>" +
+                (st.timingAvailable ? "<details><summary>耗时分析与最慢页面</summary><p>累计工作耗时可能重叠，不等于整站用时。单位：毫秒。</p>"
+                  + "<p>HTTP：" + st.httpMs + "；重试次数：" + st.retries + "；已完成重试等待：" + st.retryWaitMs
+                  + "；浏览器总计：" + st.browserMs + "；其中渲染导航：" + st.navigationMs
+                  + "；首次稳定等待：" + st.initialWaitMs + "；内容采集/翻页/栏目交互：" + st.interactionMs + "。</p>"
+                  + "<ol>" + Object.entries(st.slowPages || {}).sort((a,b) => b[1]-a[1]).map(function(entry) {
+                      return "<li>" + esc(String(entry[1])) + " ms · " + esc(entry[0]) + "</li>";
+                    }).join("") + "</ol></details>" : "<p>耗时分析：此历史未记录。</p>") +
+                (st.protocolSelection
+                  ? "<p>协议选择：" + esc(st.protocolSelection) + "</p>"
+                  : "") +
+                "<pre>" +
+                esc(
+                  st.config
+                    ? JSON.stringify(st.config, null, 2)
+                    : "此报告没有保存配置快照",
+                ) +
+                "</pre>"
+              );
+            })
+            .join("");
+        renderReasons();
+      }
+
+      function renderSitesTable() {
+        var sites = DATA.sites || [];
+        if (sites.length <= 1) return;
+        var h =
+          '<h3>各站点检测汇总 <span class="muted">（点击某行可只看该站点结果，再次点击取消筛选）</span></h3>' +
+          '<table><thead><tr><th style="width:18%">站点域名</th><th style="width:22%">起始网址</th><th style="width:16%">负责人邮箱</th>' +
+          "<th>发现链接</th><th>已检查</th><th>已解析页</th><th>渲染完成页</th><th>失效</th><th>警告</th><th>用时</th><th>状态</th></tr></thead><tbody>";
+        sites.forEach(function (st) {
+          var active = state.site === st.site ? " active" : "";
+          h +=
+            '<tr class="site-row' +
+            active +
+            '" data-site="' +
+            esc(st.site) +
+            '">' +
+            "<td>" +
+            esc(st.site) +
+            "</td><td>" +
+            link(st.startUrl) +
+            "</td><td>" +
+            esc(st.ownerEmail || "-") +
+            "</td>" +
+            "<td>" +
+            st.discovered +
+            "</td><td>" +
+            st.checked +
+            "</td><td>" +
+            st.pages +
+            "</td><td>" +
+            (st.rendered || 0) +
+            "</td>" +
+            '<td style="color:#d93025;font-weight:bold">' +
+            st.broken +
+            "</td>" +
+            '<td style="color:#e37400">' +
+            st.warn +
+            "</td><td>" +
+            esc(st.duration) +
+            "</td><td>" +
+            esc(st.state) +
+            "</td></tr>";
+        });
+        h += "</tbody></table>";
+        $("sitesBox").innerHTML = h;
+      }
+
+      function renderReasons() {
+        var counts = {};
+        DATA.issues.forEach(function (i) {
+          if (i.l !== "失效" && i.l !== "警告") return;
+          if (state.site && i.site !== state.site) return;
+          counts[i.r] = (counts[i.r] || 0) + 1;
+        });
+        var keys = Object.keys(counts).sort(function (a, b) {
+          return counts[b] - counts[a];
+        });
+        $("reasons").innerHTML =
+          '<h2>原因分布</h2><p class="reasons-note">按数量从多到少排列，统计当前站点的异常链接。点击“筛选链接”查看对应结果；展开可查看完整原因。</p>' +
+          (keys.length ? keys.map(function (k) {
+            var active = state.reason === k;
+            var parts = k.split(/[；;\n]/);
+            var title = parts[0] || k;
+            if (title === "正常" && parts.length > 1) title += "；" + parts[1];
+            if (title.length > 60 && title.indexOf("。") > 0) title = title.split("。")[0];
+            if (title.length > 80) title = title.slice(0, 80) + "…";
+            return '<div class="reason-row"><div><div class="reason-title">' + esc(title) +
+              '</div><details><summary>查看完整原因</summary><div class="reason-full">' +
+              esc(k) + '</div></details></div><div class="reason-count">' + counts[k] +
+              '<small>条</small></div><button type="button" class="chip' + (active ? ' active' : '') +
+              '" aria-pressed="' + active + '" data-reason="' + esc(k) + '">' +
+              (active ? '取消筛选' : '筛选链接') + '</button></div>';
+          }).join("") : '<p class="muted">当前站点无异常链接</p>');
+      }
+
+      function queryTerms() {
+        return state.q.toLowerCase().split(/\s+/).filter(Boolean);
+      }
+
+      function matches(terms, fields) {
+        if (!terms.length) return true;
+        var text = fields.join(" ").toLowerCase();
+        return terms.every(function(term) { return text.indexOf(term) >= 0; });
+      }
+
+      function filtered() {
+        var q = queryTerms();
+        return (state.tab === "all" ? DATA.records || [] : DATA.issues).filter(
+          function (i) {
+            if (state.tab !== "all" && i.l !== "失效" && i.l !== "警告") return false;
+            if (state.site && i.site !== state.site) return false;
+            if (state.level && i.l !== state.level) return false;
+            if (state.type && i.t !== state.type) return false;
+            if (state.reason && i.r !== state.reason) return false;
+            if (!q.length) return true;
+            return matches(q, [i.site, i.u, i.r, i.s, i.l, i.t].concat(i.src || []));
+          },
+        );
+      }
+
+      function sortBy(list, key) {
+        if (!key) return list;
+        var dir = state.asc ? 1 : -1;
+        return list.slice().sort(function (a, b) {
+          var x = a[key],
+            y = b[key];
+          if (x == null) x = "";
+          if (y == null) y = "";
+          return (x > y ? 1 : x < y ? -1 : 0) * dir;
+        });
+      }
+
+      function th(label, key, width) {
+        var arrow = state.sort === key ? (state.asc ? " ▲" : " ▼") : "";
+        return (
+          '<th style="width:' +
+          width +
+          '" data-sort="' +
+          key +
+          '">' +
+          label +
+          arrow +
+          "</th>"
+        );
+      }
+
+      function renderLinks(list) {
+        list = sortBy(list, state.sort);
+        var start = state.page * PAGE_SIZE,
+          rows = list.slice(start, start + PAGE_SIZE);
+        var multiSite = (DATA.sites || []).length > 1;
+        var h =
+          "<table><thead><tr>" +
+          th("#", "", "50px") +
+          (multiSite ? th("所属站点", "site", "150px") : "") +
+          th("级别", "l", "70px") +
+          th("状态码", "s", "70px") +
+          th("原因", "r", "190px") +
+          th("链接地址", "u", "auto") +
+          th("类型", "t", "60px") +
+          th("人工处理", "manualSummary", "150px") +
+          th("引用页面数", "n", "95px") +
+          "</tr></thead><tbody>";
+        var colSpan = multiSite ? 8 : 7;
+        rows.forEach(function (i, idx) {
+          var key = JSON.stringify([
+            i.site || "",
+            i.u,
+            !!i.browserNetwork,
+            i.requestType || "",
+            i.requestMethod || "",
+            i.s,
+            i.r,
+          ]);
+          h +=
+            '<tr class="row" data-key="' +
+            esc(key) +
+            '"><td>' +
+            (start + idx + 1) +
+            "</td>" +
+            (multiSite ? "<td>" + esc(i.site) + "</td>" : "") +
+            '<td><span class="lv ' +
+            i.l +
+            '">' +
+            i.l +
+            "</span></td><td>" +
+            (i.s == null ? "-" : i.s) +
+            "</td>" +
+            "<td>" +
+            esc(i.r) +
+            "</td><td>" +
+            link(i.u) +
+            (i.f ? '<div class="muted">跳转到：' + esc(i.f) + "</div>" : "") +
+            "</td>" +
+            '<td class="tp">' +
+            i.t +
+            "</td><td>" +
+            esc(i.manualSummary || "未作人工判断") +
+            "</td><td>" +
+            i.n +
+            " " +
+            (state.open[key] ? "▾" : "▸") +
+            "</td></tr>";
+          if (state.open[key]) {
+            h +=
+              '<tr class="src"><td></td><td colspan="' +
+              colSpan +
+              '">' +
+              (i.browserNetwork
+                ? "<p><b>浏览器网络请求：</b>" +
+                  esc(i.requestType || "") +
+                  " · " +
+                  esc(i.requestMethod || "") +
+                  "（实际观测结果，未重放请求）</p>"
+                : "") +
+              (i.accessRestriction
+                ? "<p><b>原始 HTTP 验证证据：</b>" + esc(i.accessRestriction) + "</p>"
+                : "") +
+              (i.browserResult
+                ? "<p><b>浏览器复核：</b>" +
+                  esc(i.browserResult) +
+                  (i.browserFinalUrl ? " · " + link(i.browserFinalUrl) : "") +
+                  "</p>"
+                : "") +
+              (i.browserResponseSnippet
+                ? "<details><summary>浏览器页面摘要 · " +
+                  esc(i.browserTitle || "") +
+                  "</summary><pre>" +
+                  esc(i.browserResponseSnippet) +
+                  "</pre></details>"
+                : "") +
+              (i.recheck ? "<p><b>整改复查：</b>" + esc(i.recheck) + "</p>" : "") +
+              "<p><b>访问检测：</b>" + esc(i.accessSummary || "未记录") + "</p>" +
+              "<p><b>动态扫描：</b>" + esc(i.dynamicSummary || "未记录") + "</p>" +
+              (i.urlAliases ? "<details><summary>按参数规则合并的原始地址</summary><pre>" + esc(i.urlAliases) + "</pre></details>" : "") +
+              "<p><b>人工处理：</b>" + esc(i.manualReview || "未作人工判断") + "</p>" +
+              (i.contentScan ? "<p><b>内容检测：</b><pre>" + esc(i.contentScan) + "</pre></p>" : "") +
+              (i.responseSnippet
+                ? "<details><summary>HTTP 响应摘要</summary><pre>" +
+                  esc(i.responseSnippet) +
+                  "</pre></details>"
+                : "") +
+              "<b>来源页面 / 资源：</b><ol>" +
+              i.src
+                .map(function (s) {
+                  var location = i.sourceLocations && i.sourceLocations[s];
+                  return "<li>" + link(s) + (location ? " [" + esc(location) + "]" : "") + "</li>";
+                })
+                .join("") +
+              "</ol>" +
+              (i.n > i.src.length
+                ? '<div class="muted">共 ' +
+                  i.n +
+                  " 个页面引用，仅列出前 " +
+                  i.src.length +
+                  " 个</div>"
+                : "") +
+              "</td></tr>";
+          }
+        });
+        h += "</tbody></table>";
+        return {
+          html: rows.length ? h : '<div class="empty">没有符合条件的记录</div>',
+          total: list.length,
+        };
+      }
+
+      function renderPages(list) {
+        var map = {};
+        list.forEach(function (i) {
+          i.src.forEach(function (p) {
+            (map[p] = map[p] || []).push(i);
+          });
+        });
+        var pages = Object.keys(map).map(function (p) {
+          var items = map[p];
+          return {
+            p: p,
+            items: items,
+            b: items.filter(function (x) {
+              return x.l === "失效";
+            }).length,
+            n: items.length,
+          };
+        });
+        if (state.sort === "p")
+          pages.sort(function (a, b) {
+            return (a.p > b.p ? 1 : -1) * (state.asc ? 1 : -1);
+          });
+        else
+          pages.sort(function (a, b) {
+            return (b.n - a.n) * (state.sort === "n" && state.asc ? -1 : 1);
+          });
+
+        var start = state.page * PAGE_SIZE,
+          rows = pages.slice(start, start + PAGE_SIZE);
+        var h =
+          "<table><thead><tr>" +
+          th("#", "", "50px") +
+          th("来源页面", "p", "38%") +
+          th("问题数", "n", "80px") +
+          "<th>页面上的失效/警告链接</th></tr></thead><tbody>";
+        rows.forEach(function (r, idx) {
+          h +=
+            "<tr><td>" +
+            (start + idx + 1) +
+            "</td><td>" +
+            link(r.p) +
+            "</td><td>" +
+            r.n +
+            (r.b < r.n ? '<div class="muted">失效 ' + r.b + "</div>" : "") +
+            "</td><td>" +
+            r.items
+              .map(function (i) {
+                return (
+                  '<div><span class="lv ' +
+                  i.l +
+                  '">' +
+                  (i.s == null ? i.l : i.s) +
+                  "</span> " +
+                  link(i.u) +
+                  ' <span class="muted">' +
+                  esc(i.r) +
+                  "</span></div>"
+                );
+              })
+              .join("") +
+            "</td></tr>";
+        });
+        h += "</tbody></table>";
+        var note =
+          '<div class="muted" style="margin-bottom:8px">提示：每个失效链接最多记录 500 个来源页面，被大量页面引用的链接（如导航栏）在此视图中可能不完整。</div>';
+        return {
+          html: rows.length
+            ? note + h
+            : '<div class="empty">没有符合条件的记录</div>',
+          total: pages.length,
+        };
+      }
+
+      function renderSensitive() {
+        var q = queryTerms();
+        var rows = [];
+        (DATA.records || DATA.issues || []).forEach(function(i) {
+          if (state.site && i.site !== state.site) return;
+          (i.contentFindings || []).forEach(function(f) {
+            if (!matches(q, [i.site, i.u, f.type, f.evidence])) return;
+            rows.push({record:i, finding:f});
+          });
+        });
+        var shown = rows.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE);
+        return {total:rows.length, html:'<p class="reasons-note">按地址及脱敏命中去重；未命中不代表全部正文均已完成检测。不同地址分别计数。</p><div class="sensitive-scroll"><table><colgroup><col style="width:14%"><col style="width:10%"><col style="width:34%"><col style="width:30%"><col style="width:12%"></colgroup><thead><tr><th>所属站点</th><th>信息类型</th><th>脱敏证据及来源</th><th>所在页面/资源</th><th>检测覆盖</th></tr></thead><tbody>'
+          + shown.map(function(row) { var i=row.record, f=row.finding; return '<tr><td>' + esc(i.site) + '</td><td>' + esc(f.type) + '</td><td>' + esc(f.evidence) + '</td><td>' + link(i.u) + '</td><td>' + (i.contentPartial ? '检测不完整' : i.contentChecked ? '已检测' : '未完成') + '</td></tr>'; }).join('')
+          + '</tbody></table></div>' + (!rows.length ? '<p>当前范围没有敏感信息命中，请结合正文检测覆盖情况判断。</p>' : '')};
+      }
+
+      function renderText() {
+        var q = queryTerms(), rows = [], coverage = [];
+        (DATA.records || DATA.issues || []).forEach(function(i) {
+          if (state.site && i.site !== state.site) return;
+          if (matches(q, [i.site, i.u, i.textSummary]))
+            coverage.push('<tr><td>' + link(i.u) + '</td><td>' + esc(i.textSummary || '未检测（旧版未记录）') + '</td></tr>');
+          (i.textFindings || []).forEach(function(f) {
+            if (!matches(q, [i.site, i.u, f.categoryLabel || f.category, f.original, f.suggestion, f.reason, f.context, f.location, f.source, f.review || '待复核', f.severityLabel || f.severity].concat(f.locations || []))) return;
+            rows.push({record:i, finding:f});
+          });
+        });
+        var shown = rows.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE);
+        return {total:rows.length, html:'<p class="reasons-note">模型结果为疑似问题，须人工复核。未命中不代表检测完成；词库为空、接口失败和文本截断请查看检测覆盖。</p>'
+          + '<div class="sensitive-scroll"><table><thead><tr><th>站点</th><th>类别 / 等级</th><th>原文 / 建议</th><th>依据及上下文</th><th>位置及来源</th><th>页面 / 覆盖</th><th>复核</th></tr></thead><tbody>'
+          + shown.map(function(row) { var i=row.record, f=row.finding; return '<tr><td>' + esc(i.site) + '</td><td>' + esc(f.categoryLabel || f.category) + ' / ' + esc(f.severityLabel || f.severity)
+            + '</td><td>' + esc(f.original) + '<br>建议：' + esc(f.suggestion) + '</td><td>' + esc(f.reason) + '<br>' + esc(f.context)
+            + '</td><td>' + esc(f.location) + '<br>UTF-16 偏移：' + esc(f.offset) + '<br>' + esc(f.source)
+            + (f.locations && f.locations.length > 1 ? '<br>合并采集位置：<br>' + f.locations.map(esc).join('<br>') : '') + '</td><td>' + link(i.u)
+            + '<br>' + esc(i.textSummary) + '</td><td>' + esc(f.review || '待复核') + '</td></tr>'; }).join('') + '</tbody></table></div>'
+          + '<details><summary>检测覆盖情况（搜索范围共 ' + coverage.length + ' 个地址，展示前 200 条；可搜索页面缩小范围）</summary><table><thead><tr><th>页面</th><th>覆盖</th></tr></thead><tbody>' + coverage.slice(0,200).join('') + '</tbody></table></details>'};
+      }
+
+      function render() {
+        var linkMode = state.category === "links";
+        $("linkViews").hidden = !linkMode;
+        $("fLevel").hidden = !linkMode;
+        $("fType").hidden = !linkMode;
+        $("reasons").hidden = !linkMode;
+        $("q").placeholder = linkMode ? "搜索链接、来源或原因（空格组合关键词）" : state.category === "text" ? "搜索原文、建议、上下文或复核状态" : "搜索所在页面、类型或脱敏证据";
+        var list = linkMode ? filtered() : [];
+        var r = state.category === "text" ? renderText() : !linkMode ? renderSensitive() : state.tab === "pages" ? renderPages(list) : renderLinks(list);
+        $("view").innerHTML = r.html;
+        $("count").textContent =
+          !linkMode ? "共 " + r.total + " 条命中" : state.tab !== "pages"
+            ? "共 " + r.total + " 个链接"
+            : "共 " + r.total + " 个页面";
+        var pages = Math.max(1, Math.ceil(r.total / PAGE_SIZE));
+        if (state.page >= pages) state.page = pages - 1;
+        $("pager").innerHTML =
+          pages > 1
+            ? '<button id="prev"' +
+              (state.page === 0 ? " disabled" : "") +
+              ">上一页</button>" +
+              "<span>第 " +
+              (state.page + 1) +
+              " / " +
+              pages +
+              " 页</span>" +
+              '<button id="next"' +
+              (state.page >= pages - 1 ? " disabled" : "") +
+              ">下一页</button>"
+            : "";
+      }
+
+      document.addEventListener("click", function (e) {
+        var t = e.target;
+        if (t.tagName === "A") return;
+        if (t.hasAttribute("data-category")) {
+          state.category = t.getAttribute("data-category");
+          state.q = "";
+          $("q").value = "";
+          document.querySelectorAll("[data-category]").forEach(function(button) {
+            button.setAttribute("aria-selected", String(button === t));
+          });
+          state.page = 0;
+          render();
+          return;
+        }
+        if (t.classList.contains("tab")) {
+          document.querySelectorAll(".tab").forEach(function (x) {
+            x.classList.remove("active");
+          });
+          t.classList.add("active");
+          state.tab = t.getAttribute("data-tab");
+          state.reason = "";
+          renderReasons();
+          state.page = 0;
+          state.sort = null;
+          render();
+          return;
+        }
+        if (t.classList.contains("chip")) {
+          var r = t.getAttribute("data-reason");
+          state.reason = state.reason === r ? "" : r;
+          renderReasons();
+          state.page = 0;
+          render();
+          return;
+        }
+        var siteRow = t.closest && t.closest("tr.site-row");
+        if (siteRow) {
+          var st = siteRow.getAttribute("data-site");
+          state.site = state.site === st ? "" : st;
+          $("fSite").value = state.site;
+          renderSitesTable();
+          renderReasons();
+          state.page = 0;
+          render();
+          return;
+        }
+        if (t.tagName === "TH" && t.getAttribute("data-sort")) {
+          var k = t.getAttribute("data-sort");
+          if (state.sort === k) state.asc = !state.asc;
+          else {
+            state.sort = k;
+            state.asc = true;
+          }
+          render();
+          return;
+        }
+        if (t.id === "prev") {
+          state.page--;
+          render();
+          window.scrollTo(0, 0);
+          return;
+        }
+        if (t.id === "next") {
+          state.page++;
+          render();
+          window.scrollTo(0, 0);
+          return;
+        }
+        var row = t.closest && t.closest("tr.row");
+        if (row) {
+          var key = row.getAttribute("data-key");
+          state.open[key] = !state.open[key];
+          render();
+        }
+      });
+      $("linkView").addEventListener("change", function () {
+        state.tab = this.value; state.page = 0; state.sort = null; state.reason = ""; renderReasons(); render();
+      });
+      $("clearFilters").addEventListener("click", function () {
+        state.q = state.site = state.level = state.type = state.reason = "";
+        $("q").value = $("fSite").value = $("fLevel").value = $("fType").value = "";
+        state.page = 0;
+        renderSitesTable();
+        renderReasons();
+        render();
+        $("q").focus();
+      });
+      $("q").addEventListener("input", function () {
+        state.q = this.value.trim();
+        state.page = 0;
+        render();
+      });
+      $("fSite").addEventListener("change", function () {
+        state.site = this.value;
+        renderSitesTable();
+        renderReasons();
+        state.page = 0;
+        render();
+      });
+      $("fLevel").addEventListener("change", function () {
+        state.level = this.value;
+        state.page = 0;
+        render();
+      });
+      $("fType").addEventListener("change", function () {
+        state.type = this.value;
+        state.page = 0;
+        render();
+      });
+
+      renderHeader();
+      render();
+    </script>
+  </body>
+</html>
