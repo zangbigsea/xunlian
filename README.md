@@ -1,6 +1,15 @@
-# 巡链 · 网站链接巡检工具
+# 巡链 (Xunlian) · 网站链接巡检工具
+
+[![Verify](https://github.com/zanghaibin/xunlian/actions/workflows/verify.yml/badge.svg)](https://github.com/zanghaibin/xunlian/actions/workflows/verify.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Java 17+](https://img.shields.io/badge/Java-17%2B-orange.svg)](pom.xml)
+[![Release](https://img.shields.io/github/v/release/zanghaibin/xunlian?display_name=tag)](https://github.com/zanghaibin/xunlian/releases)
+
+> **Xunlian** is an open-source Java 17 desktop web link auditing and quality inspection tool for authorized websites. It combines multi-threaded HTTP crawling with headless Firefox 142 (WebDriver BiDi) dynamic rendering to detect broken links, XHR/fetch failures, sensitive pattern exposure, and Chinese typo/compliance issues, with durable checkpoints, scheduled scans, historical diffing, and offline HTML/CSV reporting.
 
 输入一个或多个网站地址，遍历站内页面（支持 **Vue / React 动态渲染、栏目 Tab 切换、“下一页”和“加载更多”**，受深度、页数、翻页次数及排除规则限制），找出失效链接（404、5xx、超时、DNS 失败、SSL 错误、重定向循环等），并生成可搜索、可筛选的汇总或分站点 HTML 报告和 CSV。
+
+详细图文操作说明见 [使用手册](docs/使用手册.md)，项目结构与贡献约定见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全披露策略见 [SECURITY.md](SECURITY.md)。
 
 项目英文名与构建产物名为 **xunlian**，Java 包名为 `io.github.xunlian`，本地数据库为 `data/xunlian.mv.db`。
 
