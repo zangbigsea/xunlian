@@ -1,5 +1,7 @@
 # 巡链 (Xunlian) · 网站链接巡检工具
 
+**中文** | [English](README.en.md)
+
 [![Verify](https://github.com/zanghaibin/xunlian/actions/workflows/verify.yml/badge.svg)](https://github.com/zanghaibin/xunlian/actions/workflows/verify.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-orange.svg)](pom.xml)
