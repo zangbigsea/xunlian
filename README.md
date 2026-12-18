@@ -2,10 +2,10 @@
 
 **中文** | [English](README.en.md)
 
-[![Verify](https://github.com/zanghaibin/xunlian/actions/workflows/verify.yml/badge.svg)](https://github.com/zanghaibin/xunlian/actions/workflows/verify.yml)
+[![Verify](https://github.com/zangbigsea/xunlian/actions/workflows/verify.yml/badge.svg)](https://github.com/zangbigsea/xunlian/actions/workflows/verify.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-orange.svg)](pom.xml)
-[![Release](https://img.shields.io/github/v/release/zanghaibin/xunlian?display_name=tag)](https://github.com/zanghaibin/xunlian/releases)
+[![Release](https://img.shields.io/github/v/release/zangbigsea/xunlian?display_name=tag)](https://github.com/zangbigsea/xunlian/releases)
 
 > **Xunlian** is an open-source Java 17 desktop web link auditing and quality inspection tool for authorized websites. It combines multi-threaded HTTP crawling with headless Firefox 142 (WebDriver BiDi) dynamic rendering to detect broken links, XHR/fetch failures, sensitive pattern exposure, and Chinese typo/compliance issues, with durable checkpoints, scheduled scans, historical diffing, and offline HTML/CSV reporting.
 
