@@ -214,6 +214,24 @@ public class ResourceTraversalTest {
         return crawler;
     }
 
+    @Test
+    public void extractsResponsiveSrcsetCandidatesWhenResourcesEnabled() throws Exception {
+        String html =
+                "<img src='/img/base.png' srcset='/img/hero-1x.png 1x, /img/hero-2x.png 2x'>"
+                        + "<picture><source srcset='/img/wide-800.webp 800w,"
+                        + " /img/broken.png 1600w'></picture>";
+        Crawler withRes = run(true, false, "hero-2x.png", new ResourceFetcher(html));
+        Map<String, LinkRecord> records = index(withRes);
+        assertEquals(200, records.get("https://example.test/img/base.png").status);
+        assertEquals(200, records.get("https://example.test/img/hero-1x.png").status);
+        assertEquals(LinkRecord.Level.SKIPPED, records.get("https://example.test/img/hero-2x.png").level);
+        assertEquals(200, records.get("https://example.test/img/wide-800.webp").status);
+        assertEquals(404, records.get("https://example.test/img/broken.png").status);
+
+        Crawler withoutRes = run(false, false, "", new ResourceFetcher(html));
+        assertEquals(1, withoutRes.getAllRecords().size());
+    }
+
     /**
      * 模拟重定向样式表、循环导入和站外字体，所有请求均在内存完成。
      *

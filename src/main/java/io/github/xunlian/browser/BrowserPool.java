@@ -86,6 +86,13 @@ public class BrowserPool implements Closeable {
                 + " push(e.src); });if (includeRes) {  document.querySelectorAll('img[src],"
                 + " script[src], source[src], video[src], audio[src],"
                 + " embed[src]').forEach(function(e){ push(e.src); }); "
+                + " document.querySelectorAll('img[srcset], source[srcset]').forEach(function(e){"
+                + "    var ss = e.getAttribute('srcset') || '';"
+                + "    ss.split(',').forEach(function(part){"
+                + "      var cand = part.trim().split(/\\s+/)[0];"
+                + "      if (cand) { try { push(new URL(cand, document.baseURI).href); } catch(err) {} }"
+                + "    });"
+                + "  });"
                 + " document.querySelectorAll('link[href]').forEach(function(e){    var rel ="
                 + " (e.getAttribute('rel') || '').toLowerCase();    if (rel.indexOf('preconnect') <"
                 + " 0 && rel.indexOf('dns-prefetch') < 0) push(e.href);  });}if (window.__lcApiUrls"
@@ -117,7 +124,7 @@ public class BrowserPool implements Closeable {
     }
 
     /**
-     * 查找页面中尚未点击过的栏目切换 Tab（例如信用动态页顶部的“邳州新闻 / 省内动态 / 国内要闻”）， 每次调用点击下一个未访问的 Tab，返回该 Tab 名称；全部点完返回
+     * 查找页面中尚未点击过的栏目切换 Tab（例如栏目页顶部的分类切换标签）， 每次调用点击下一个未访问的 Tab，返回该 Tab 名称；全部点完返回
      * null。
      */
     private static final String CLICK_NEXT_TAB_JS =
@@ -126,11 +133,13 @@ public class BrowserPool implements Closeable {
                 + " 'none' || st.visibility === 'hidden') return false;  var r ="
                 + " el.getBoundingClientRect();  return r.width > 0 && r.height > 0;}var tabs ="
                 + " document.querySelectorAll('.tab-wrapper > span, .tab-wrapper > li,"
-                + " .el-tabs__item, .ant-tabs-tab, .nav-tabs > li > a');for (var i = 0; i <"
-                + " tabs.length; i++) {  var t = tabs[i];  if (!isVisible(t)) continue;  var key ="
+                + " .el-tabs__item, .ant-tabs-tab, .nav-tabs > li > a, [role=\"tab\"]');for (var i = 0; i <"
+                + " tabs.length; i++) {  var t = tabs[i];  if (!isVisible(t)) continue;  if"
+                + " (t.disabled || t.getAttribute('aria-disabled') === 'true') continue;  var key ="
                 + " i + ':' + (t.innerText || '').trim();  if (t.classList.contains('active') ||"
                 + " t.classList.contains('is-active') ||"
-                + " t.classList.contains('ant-tabs-tab-active')) {    window.__lcVisitedTabs[key] ="
+                + " t.classList.contains('ant-tabs-tab-active') ||"
+                + " t.getAttribute('aria-selected') === 'true') {    window.__lcVisitedTabs[key] ="
                 + " true;    continue;  }  if (!window.__lcVisitedTabs[key]) {   "
                 + " window.__lcVisitedTabs[key] = true;    "
                 + " if (t.matches('#tab-wrapper.tab-wrapper > span') && document.querySelector('#pageNation'))"
@@ -145,8 +154,17 @@ public class BrowserPool implements Closeable {
             """;
 
     public BrowserPool(CrawlConfig cfg, Consumer<String> logger) {
+        this(cfg, logger, null);
+    }
+
+    public BrowserPool(
+            CrawlConfig cfg,
+            Consumer<String> logger,
+            io.github.xunlian.text.TextDetectionEngine textEngine) {
         this.cfg = cfg;
-        this.textEngine = new io.github.xunlian.text.TextDetectionEngine(cfg.textDetection);
+        this.textEngine = textEngine != null
+                ? textEngine
+                : new io.github.xunlian.text.TextDetectionEngine(cfg.textDetection);
         this.logger = logger;
         int n = Math.max(1, cfg.browserCount);
         this.idle = new ArrayBlockingQueue<>(n);

@@ -31,7 +31,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 多线程爬虫：站内页面 GET 并解析链接（动态页面交给 Chrome 渲染并自动翻页）， 站外链接只检查可访问性。所有 URL 规范化后去重，每个地址只检查一次。
+ * 多线程爬虫：站内页面 GET 并解析链接（动态页面交给 Firefox 142 渲染并自动翻页）， 站外链接只检查可访问性。所有 URL 规范化后去重，每个地址只检查一次。
  *
  * @author zanghaibin
  */
@@ -359,13 +359,7 @@ public class Crawler {
     private volatile long endTime;
 
     public Crawler(CrawlConfig cfg, Listener listener) {
-        this(
-                cfg,
-                listener,
-                new HttpFetcher(cfg.timeoutMs, cfg.insecure),
-                cfg.renderMode == CrawlConfig.RenderMode.OFF
-                        ? null
-                        : new BrowserPool(cfg, listener::onLog));
+        this(cfg, listener, new HttpFetcher(cfg.timeoutMs, cfg.insecure), null, true);
     }
 
     public Crawler(CrawlConfig cfg, Listener listener, RecheckPlan.SitePlan recheck) {
@@ -375,19 +369,32 @@ public class Crawler {
 
     Crawler(CrawlConfig cfg, Listener listener, HttpFetcher fetcher, BrowserPool browserPool,
             RecheckPlan.SitePlan recheck) {
-        this(cfg, listener, fetcher, browserPool);
+        this(cfg, listener, fetcher, browserPool, false);
         this.recheck = recheck;
     }
 
     Crawler(CrawlConfig cfg, Listener listener, HttpFetcher fetcher, BrowserPool browserPool) {
+        this(cfg, listener, fetcher, browserPool, false);
+    }
+
+    private Crawler(
+            CrawlConfig cfg,
+            Listener listener,
+            HttpFetcher fetcher,
+            BrowserPool browserPool,
+            boolean createBrowserIfEnabled) {
         this.cfg = cfg.copyForSite(cfg.startUrl);
         this.textEngine = new io.github.xunlian.text.TextDetectionEngine(this.cfg.textDetection);
         this.listener = listener;
         this.fetcher = fetcher;
-        this.browserPool = browserPool;
-        if (browserPool != null) {
-            browserPool.useTextDetectionEngine(textEngine);
-            browserPool.useContentScope(this::isInternal);
+        this.browserPool = browserPool != null
+                ? browserPool
+                : (createBrowserIfEnabled && this.cfg.renderMode != CrawlConfig.RenderMode.OFF
+                        ? new BrowserPool(this.cfg, listener::onLog, this.textEngine)
+                        : null);
+        if (this.browserPool != null) {
+            this.browserPool.useTextDetectionEngine(textEngine);
+            this.browserPool.useContentScope(this::isInternal);
         }
         this.effectiveStartUrl = this.cfg.startUrl;
         this.rootHost = UrlUtil.hostOf(this.cfg.startUrl);
@@ -1268,7 +1275,7 @@ public class Crawler {
             enqueue(link, depth + 1, rec.url);
         }
 
-        // 判断是否需要用 Chrome 渲染（处理 Vue/React 动态列表与 JS 分页）
+        // 判断是否需要用 Firefox 142 渲染（处理 Vue/React 动态列表与 JS 分页）
         if (browserPool != null && !stopped && !reviewed) {
             String dynReason = null;
             if (cfg.renderMode == CrawlConfig.RenderMode.ALL) {
@@ -1402,6 +1409,12 @@ public class Crawler {
                                     + " embed[src]")) {
                 add(out, e.absUrl("src"));
             }
+            for (Element e : doc.select("img[srcset], source[srcset]")) {
+                String base = e.baseUri().isEmpty() ? baseUrl : e.baseUri();
+                for (String candidate : parseSrcset(e.attr("srcset"))) {
+                    add(out, UrlUtil.resolve(base, candidate));
+                }
+            }
             for (Element style : doc.select("style"))
                 out.addAll(CssLinkExtractor.extract(style.data(), style.baseUri()));
             for (Element element : doc.select("[style]"))
@@ -1435,6 +1448,38 @@ public class Crawler {
             }
         }
         return out;
+    }
+
+    /** 按 HTML srcset 规范提取候选图片地址，忽略宽/像素密度描述符与 data URI。 */
+    static java.util.List<String> parseSrcset(String srcset) {
+        java.util.List<String> urls = new java.util.ArrayList<>();
+        if (srcset == null || srcset.isBlank()) {
+            return urls;
+        }
+        int len = srcset.length();
+        int i = 0;
+        while (i < len) {
+            while (i < len && (Character.isWhitespace(srcset.charAt(i)) || srcset.charAt(i) == ',')) {
+                i++;
+            }
+            if (i >= len) break;
+            int urlStart = i;
+            while (i < len && !Character.isWhitespace(srcset.charAt(i))) {
+                i++;
+            }
+            String token = srcset.substring(urlStart, i);
+            if (token.endsWith(",")) {
+                token = token.replaceAll(",+$", "");
+            } else {
+                while (i < len && srcset.charAt(i) != ',') {
+                    i++;
+                }
+            }
+            if (!token.isEmpty() && !token.toLowerCase(java.util.Locale.ROOT).startsWith("data:")) {
+                urls.add(token);
+            }
+        }
+        return urls;
     }
 
     private static void add(Set<String> out, String abs) {
