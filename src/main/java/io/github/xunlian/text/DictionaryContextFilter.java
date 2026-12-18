@@ -15,8 +15,8 @@ import java.util.regex.Pattern;
  */
 final class DictionaryContextFilter {
     static final int VERSION = 4;
-    private static final Segment SEGMENT = new DijkstraSegment()
-            .enableCustomDictionary(false).enableOffset(true);
+    private static final ThreadLocal<Segment> SEGMENT = ThreadLocal.withInitial(
+            () -> new DijkstraSegment().enableCustomDictionary(false).enableOffset(true));
     private static final Pattern ENTITY = Pattern.compile(
             "[\\p{IsHan}A-Za-z0-9·（）()]{4,60}(?:有限公司|合作社|家庭农场|农场|研究院|研究所|事务所)"
                     + "(?:[（(][\\p{IsHan}、]{2,15}[）)])?");
@@ -49,7 +49,7 @@ final class DictionaryContextFilter {
         if (!word.equals(replacement) && withoutQuotes(word).equals(withoutQuotes(replacement))) return true;
         int prefix = commonPrefix(word, replacement), suffix = commonSuffix(word, replacement, prefix);
         if (!isInsertion(word, replacement, prefix, suffix)) return false;
-        List<Term> words = SEGMENT.seg(word);
+        List<Term> words = SEGMENT.get().seg(word);
         if (words.size() < 2) return false;
         for (Term term : words) {
             if (term.word.length() < 2 || !known(term) || term.nature.toString().startsWith("nr")
@@ -60,7 +60,7 @@ final class DictionaryContextFilter {
 
     private void ensureTerms() {
         if (terms != null) return;
-        terms = SEGMENT.seg(text);
+        terms = SEGMENT.get().seg(text);
         knownInterior = new boolean[text.length() + 1];
         for (Term term : terms) {
             if (term.word.length() < 2 || !known(term) || !text.startsWith(term.word, term.offset)) continue;
