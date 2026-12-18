@@ -6,6 +6,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PushbackInputStream;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.Inflater;
+import java.util.zip.InflaterInputStream;
 import java.net.ConnectException;
 import java.net.CookieHandler;
 import java.net.CookieManager;
@@ -169,8 +173,9 @@ public class HttpFetcher {
                             && (isText(resp.contentType)
                                     || resp.isCss()
                                     || (resp.contentType == null && looksLikePageUrl(current)))) {
-                        try (InputStream in = c.getInputStream()) {
-                            resp.body = readLimited(in);
+                        try (InputStream in =
+                                decodeStream(c.getInputStream(), c.getContentEncoding())) {
+                            resp.body = readLimited(in, MAX_BODY);
                             resp.bodyTruncated = resp.body.length >= MAX_BODY;
                         }
                         resp.charset = charsetOf(resp.contentType);
@@ -188,9 +193,11 @@ public class HttpFetcher {
                 } else {
                     if ("GET".equalsIgnoreCase(method) && code >= 400) {
                         // 只读取有限的错误正文作为验证证据，普通 5xx 不因状态码而被当作反爬。
-                        try (InputStream in = c.getErrorStream()) {
+                        try (InputStream rawError = c.getErrorStream();
+                                InputStream in =
+                                        decodeStream(rawError, c.getContentEncoding())) {
                             if (in != null) {
-                                byte[] bytes = in.readNBytes(64 * 1024);
+                                byte[] bytes = readLimited(in, 64 * 1024);
                                 if (readBody && (isText(resp.contentType) || resp.contentType == null)) {
                                     resp.body = bytes;
                                     resp.charset = charsetOf(resp.contentType);
@@ -289,6 +296,7 @@ public class HttpFetcher {
         c.setRequestProperty(
                 "Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
         c.setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8");
+        c.setRequestProperty("Accept-Encoding", "gzip, deflate");
         return c;
     }
 
@@ -342,17 +350,57 @@ public class HttpFetcher {
                 || type.contains("javascript");
     }
 
-    private static byte[] readLimited(InputStream in) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream(64 * 1024);
+    private static InputStream decodeStream(InputStream raw, String contentEncoding)
+            throws IOException {
+        if (raw == null || contentEncoding == null || contentEncoding.isBlank()) {
+            return raw;
+        }
+        String[] encodings = contentEncoding.split(",");
+        InputStream stream = raw;
+        for (int i = encodings.length - 1; i >= 0; i--) {
+            String enc = encodings[i].trim().toLowerCase(java.util.Locale.ROOT);
+            if (enc.isEmpty() || "identity".equals(enc)) {
+                continue;
+            }
+            if ("gzip".equals(enc) || "x-gzip".equals(enc)) {
+                stream = new GZIPInputStream(stream);
+            } else if ("deflate".equals(enc)) {
+                stream = openDeflateStream(stream);
+            }
+        }
+        return stream;
+    }
+
+    /** 兼容标准 zlib 头（RFC 1950）和无头 raw deflate（RFC 1951）两种常见实现。 */
+    private static InputStream openDeflateStream(InputStream stream) throws IOException {
+        PushbackInputStream pb = new PushbackInputStream(stream, 2);
+        byte[] header = new byte[2];
+        int read = pb.read(header);
+        if (read <= 0) {
+            return pb;
+        }
+        pb.unread(header, 0, read);
+        boolean zlibHeader = false;
+        if (read == 2) {
+            int b0 = header[0] & 0xFF;
+            int b1 = header[1] & 0xFF;
+            zlibHeader = (b0 & 0x0F) == 8 && (((b0 << 8) | b1) % 31 == 0);
+        }
+        return new InflaterInputStream(pb, new Inflater(!zlibHeader));
+    }
+
+    private static byte[] readLimited(InputStream in, int maxBytes) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(Math.min(64 * 1024, maxBytes));
         byte[] buf = new byte[16 * 1024];
-        int n;
         int total = 0;
-        while ((n = in.read(buf)) != -1) {
-            out.write(buf, 0, n);
-            total += n;
-            if (total >= MAX_BODY) {
+        while (total < maxBytes) {
+            int toRead = Math.min(buf.length, maxBytes - total);
+            int n = in.read(buf, 0, toRead);
+            if (n == -1) {
                 break;
             }
+            out.write(buf, 0, n);
+            total += n;
         }
         return out.toByteArray();
     }
