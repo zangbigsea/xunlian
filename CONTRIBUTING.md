@@ -5,7 +5,7 @@
 ## 开发环境与运行
 
 - JDK 17 或更高版本、Maven。
-- 动态渲染需要 Chrome；首次使用 Selenium Manager 可能需要联网下载匹配的驱动。
+- 动态渲染需要随程序独立部署的 Firefox 142.0 与 GeckoDriver（`browser/firefox142/core/` 与 `browser/geckodriver.exe`），不自动联网下载或替换系统浏览器。
 - Java 根包名为 `io.github.xunlian`，启动入口为 `io.github.xunlian.Xunlian`。
 
 ```shell
@@ -25,7 +25,8 @@ Windows 也可在构建后运行 `run.bat`。脚本使用独立临时 JAR 副本
 | `config` | 检测配置及配置复制 |
 | `crawler` | HTTP 与浏览器任务调度、链接提取、异常复查计划及统计 |
 | `http` | HTTP 请求、响应读取、访问验证识别与首页协议选择 |
-| `browser` | Chrome 生命周期、动态扫描、浏览器复核及 XHR/fetch 请求和响应内容采集 |
+| `browser` | Firefox 142 生命周期、动态扫描、浏览器复核及 XHR/fetch 请求和响应内容采集 |
+| `text` | 错敏词词库规则、HanLP 分词边界复核、大模型校对及磁盘暂存队列 |
 | `model` | 链接结果、敏感内容识别、脱敏证据与整改前后状态 |
 | `storage` | H2 数据库、网址库、检测设置、定时任务、邮件配置、凭据加密与扫描历史持久化 |
 | `schedule` | Cron 计算、任务领取、执行日志、报告归档及负责人邮件通知 |
@@ -52,7 +53,7 @@ mvn verify
 node src/test/js/browser-pagination.cjs
 ```
 
-Node 仅用于脚本测试，无需安装 npm 依赖。浏览器集成测试使用本地 HTTP 服务及无头 Chrome；通过环境变量 `XUNLIAN_TEST_CHROMEDRIVER` 指定本机驱动路径，未设置时部分集成测试会跳过。实际鼠标悬停测试需要图形桌面，无图形环境会跳过。验证说明中应列出跳过的项目。
+Node 仅用于脚本测试，无需安装 npm 依赖。浏览器集成测试使用本地 HTTP 服务及无头 Firefox 142；通过环境变量 `XUNLIAN_TEST_GECKODRIVER`（兼容旧变量 `LINKCHECKER_TEST_GECKODRIVER`）指定本机驱动路径，未设置时部分集成测试会跳过。实际鼠标悬停测试需要图形桌面，无图形环境会跳过。验证说明中应列出跳过的项目。
 
 Windows 测试中若 JDK 的本地 Unix socket 临时路径不可用，可按本机实际路径替换并使用以下参数：
 
