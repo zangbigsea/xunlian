@@ -3,7 +3,7 @@ setlocal EnableExtensions DisableDelayedExpansion
 
 cd /d "%~dp0.."
 set "APP_NAME=Xunlian"
-set "APP_VERSION=2.0.0"
+set "APP_VERSION=2.1.0"
 set "WIX_HOME="
 
 rem Prefer the bundled JDK 17 location, then JAVA_HOME, then PATH.
